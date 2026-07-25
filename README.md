@@ -7,7 +7,7 @@ Follow these steps after installing the plugin in your Bubble application.
 
 
 
-![Add the Generate Invoice action](docs/images/01-add-generate-invoice-action.png)
+![Add the Generate Invoice action](https://raw.githubusercontent.com/Maher-GZ/Generate-invoice/refs/heads/master/Screenshot%202026-07-25%20030633.png)
 
 ## Step 2 — Choose Static and Dynamic Data
 
@@ -44,7 +44,7 @@ Use static values for information that stays the same on every invoice. Use dyna
 
 Use the complete hexadecimal format, including `#`.
 
-![Branding fields](docs/images/02-branding-fields.png)
+![Branding fields](https://raw.githubusercontent.com/Maher-GZ/Generate-invoice/refs/heads/master/Screenshot%202026-07-25%20030653.png)
 
 ## Step 4 — Complete the Invoice Fields
 
@@ -57,8 +57,6 @@ Use the complete hexadecimal format, including `#`.
 | `payment_terms` | Optional payment instructions if notes are empty. | `Payment due within 7 days.` |
 
 Use text for long invoice numbers. Do not convert them to numbers because Bubble may round them.
-
-![Invoice fields](docs/images/03-invoice-fields.png)
 
 ## Step 5 — Complete the Seller Fields
 
@@ -81,7 +79,6 @@ Use information from the current customer, order, or invoice.
 | `buyer_address` | Customer's billing or delivery address. | `Current Order's Address` |
 | `buyer_phone_number` | Customer's phone number as text. | `Current Order's Phone Number` |
 
-![Seller and buyer fields](docs/images/04-seller-buyer-fields.png)
 
 ## Step 7 — Connect the Product Lists
 
@@ -112,7 +109,7 @@ Do not use separate searches with different sorting. If a product has no image, 
 
 An empty, corrupted, unsupported, oversized, or slow image is skipped without stopping the invoice.
 
-![Product list fields](docs/images/05-product-list-fields.png)
+![Product list fields](https://raw.githubusercontent.com/Maher-GZ/Generate-invoice/refs/heads/master/Screenshot%202026-07-25%20030709.png)
 
 ## Step 8 — Connect the Shipping Lists
 
@@ -132,7 +129,6 @@ Example:
 
 If the invoice has no shipping charges, leave both lists empty.
 
-![Shipping fields](docs/images/06-shipping-fields.png)
 
 ## Step 9 — Generate the Invoice
 
@@ -147,22 +143,113 @@ Result of step X's base64
 
 This result contains the generated PDF as Base64 text.
 
-## Step 10 — Upload the Invoice
+## Upload the Generated PDF
 
-The Base64 result is not a public file URL.
+The **Generate Invoice** action returns the PDF as Base64 content. Use **Upload PDF** action to upload it to Bubble and receive a downloadable file URL.
 
-1. Add the plugin's **Upload Invoice** action immediately after **Generate Invoice**.
-2. Set the Upload Invoice Base64 input to:
+### 1. Create the Upload API Workflow
 
-   ```text
-   Result of step X's base64
-   ```
+1. Open **Backend Workflows** in Bubble.
+2. Create a new API workflow.
+3. Name it:
 
-3. Run the Upload Invoice action.
-4. Use the URL returned by the Upload Invoice action.
+```text
+upload_invoice
+```
 
-![Upload Invoice workflow](docs/images/07-upload-invoice-action.png)
+4. Add a workflow parameter with these settings:
 
+| Setting | Value |
+|---|---|
+| Parameter name | `file` |
+| Parameter type | `file` |
+
+> Remember the parameter name. You must enter the same value in the **File input name** field.
+
+![Create the upload API workflow](https://github.com/Maher-GZ/Generate-invoice/blob/master/Screenshot%202026-07-25%20030754.png?raw=true)
+
+
+### 2. Return the Uploaded File URL
+
+Inside the `upload_invoice` API workflow:
+
+1. Add the action **Return data from API**.
+2. Add a response value containing the uploaded file’s URL.
+3. Optionally save the file URL in your database before returning it.
+
+The workflow URL should look like this:
+
+```text
+https://your-app.bubbleapps.io/version-test/api/1.1/wf/upload_invoice
+```
+![Create the upload API workflow](https://raw.githubusercontent.com/Maher-GZ/Generate-invoice/refs/heads/master/Screenshot%202026-07-25%20030809.png)
+For the live application, use:
+
+```text
+https://your-app.bubbleapps.io/api/1.1/wf/upload_invoice
+```
+
+Replace `your-app` with your Bubble application name.
+
+### 3. Add the Upload Invoice Action
+
+After the **Generate Invoice** action:
+
+1. Click **Add an action**.
+2. Select **Plugins**.
+3. Select **Upload Invoice** from the PDF Conjurer plugin.
+
+![Configure the Upload PDF action](https://raw.githubusercontent.com/Maher-GZ/Generate-invoice/refs/heads/master/Screenshot%202026-07-25%20030731.png)
+
+### 4. Configure the Upload PDF Fields
+
+| Upload Invoice field | Value |
+|---|---|
+| Upload file URL | The URL of the `upload_invoice` API workflow |
+| File input name | `file` |
+| File name | A file name ending in `.pdf` |
+| Content | `Result of step 1 (Generate Invoice)'s base64` |
+| Authentication | Leave empty unless the API workflow requires authentication |
+
+Example file name:
+
+```text
+Invoice-1001.pdf
+```
+
+You can create a dynamic file name:
+
+```text
+Invoice-[Invoice Number].pdf
+```
+
+### 5. Use the Uploaded File URL
+
+The **Upload PDF** action returns the URL of the uploaded PDF.
+
+You can use this URL to:
+
+- Save the invoice in the database.
+- Display a download button.
+- Open the invoice in a new browser tab.
+- Send the invoice by email.
+- Attach the invoice to an order.
+
+Example workflow:
+
+```text
+Step 1: Generate Invoice
+Step 2: Upload PDF
+Step 3: Save Result of step 2's file URL
+```
+
+### Important
+
+- The file name must end with `.pdf`.
+- The **File input name** must exactly match the API workflow’s file parameter.
+- Use the test workflow URL during development.
+- Use the live workflow URL after deploying the application.
+- The generated Base64 content must come from the completed **Generate Invoice** action.
 ## Step 11 — Use the Invoice URL
 
 Use the returned URL to:
@@ -172,19 +259,4 @@ Use the returned URL to:
 - add it to a download button;
 - send it by email;
 - show it on an order-confirmation page.
-
-![Complete invoice workflow](docs/images/08-complete-workflow.png)
-
-## Quick Check
-
-Before testing, confirm:
-
-- the company logo is an image;
-- colors include `#`;
-- invoice and phone numbers are treated as text;
-- all product lists use the same order;
-- product prices and quantities are numbers;
-- shipping names and fees use the same order;
-- the Upload Invoice action receives the Base64 result from Generate Invoice.
-
 
